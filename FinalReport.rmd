@@ -1,7 +1,7 @@
 ---
 title: "GSS challange More Data"
-author: "Put your name here!"
-date: "put the date here"
+author: "Yanza Martinez"
+date: "12/2/2026"
 output: html_document
 ---
 
@@ -25,7 +25,9 @@ mydata <- na.omit(mydata)
 
 # Introduction
 
-<!--In this section you explain what you are trying to show.  Where did the data come from?  What is the research or other question you are trying to answer?.  If you skimp in this section expect to be marked down in your grade. Paint a picture of the project a couple of paragraphs is expected!-->
+Introduction
+Public opinion on the death penalty remains a major topic of legal, ethical, and political debate in the United States. Because historical and social experiences with the criminal justice system vary across demographic groups, understanding whether support for capital punishment differs by race is an important sociological question. In this report, I investigate the relationship between an individual's race and their attitude toward the death penalty, specifically asking: Is attitude toward capital punishment (`cappun`) independent of race (`race`), and if not, whose views differ from whom?
+To answer this question, I analyze data from the 2016 General Social Survey (GSS) (`GSS2016.dta`), a nationally representative survey of non-institutionalized adults in the United States conducted by NORC at the University of Chicago. The GSS tracks demographic characteristics alongside social and political attitudes across the country. Using two categorical variables from this dataset—respondent race (`race`) and whether the respondent favors or opposes the death penalty for persons convicted of murder (`cappun`)—I will test for statistical independence and perform pairwise comparisons to identify which racial groups hold significantly different views.
 
 Is attitude toward capitol punishment (cappun) independent of race (race)?
 If not, then whose view differs from whom??
@@ -33,16 +35,34 @@ If not, then whose view differs from whom??
 # Methods
 
 <!--Decide on your methods:  use "variable analysis" or other appropriate descriptors.  Make sure to choose at least one graphical method and at least one numerical method. Discuss what data manipulations may be needed for example subsetting or other binning procedures and what sort of graphical displays and inferential tools will be used!-->
-
+Because both respondent race (`race`) and attitude toward capital punishment (`cappun`) are categorical variables, this analysis examines the relationship between two factor variables (`Cat ~ Cat`). To prepare the data from `GSS2016.dta`, I subset the dataset to these two variables, convert their labeled numeric codes into readable factor labels, and filter out missing (`NA`) responses.
+For descriptive methods, I use a two-way contingency table with row percentages as my numerical summary and a grouped bar chart as my graphical display to compare support for capital punishment across racial groups. For inferential analysis, I conduct a Chi-Square Test of Independence (and Fisher's Exact Test) to determine whether attitude toward capital punishment is independent of race, followed by pairwise comparisons using the `fisherXY` function to identify which specific racial groups differ significantly.
+```{r setup-data, message=FALSE, warning=FALSE}
+library(haven)
+library(dplyr)
+library(ggplot2)
+gss <- read_dta("GSS2016.dta")
+source("fisherXY.R")
+gss_clean <- gss %>%
+select(race, cappun) %>%
+filter(!is.na(race), !is.na(cappun)) %>%
+mutate(
+race = as_factor(race),
+cappun = as_factor(cappun)
+)%>% droplevels()
+```
 # Results
 
-<!--Divide this section into two sub-sections:  One for your descriptive  results and one for your inferential results.!-->
 
 ## Descriptive Results
 
 ### Graphical Descriptive Results
 
 <!--Graphical results here.  Make sure to show your code.  Provide appropriate labels for axes, giving units if possible, and provide a good title for the graph, too.  Use the graphical results to describe the patterns if any that exist in the data as focused toward the research question. Bottom line is to explain the features of the graph that are relevant to conforming or departing to what is expected by your null hypothesis !-->
+```{r}
+ggplot(gss_clean, aes(x = race, fill = cappun)) + geom_bar(position = "fill") + scale_y_continuous(labels = scales::percent) + labs( title = "Attitude Toward Capital Punishment by Race", x = "Respondent Race", y = "Percentage of Respondents", fill = "Capital Punishment" ) + theme_minimal()
+```
+The bar chart shows clear differences in support for capital punishment across racial groups rather than equal proportions expected under independence. Roughly two-thirds of White respondents favor the death penalty, whereas fewer than half of Black and Other respondents favor it.
 
 
 
@@ -51,26 +71,33 @@ If not, then whose view differs from whom??
 
 
 ### Numerical Descriptive Results
-
-<!--Numerical results go here. Use the numerical results to describe the patterns if any that exist in the data as focused toward the research question!-->
-
-
-
+```{r}
+tab <- table(gss_clean$race, gss_clean$cappun)
+tab
+round(prop.table(tab, margin = 1) * 100, 1)
+```
+The contingency table and row percentages show a clear association between race and attitude toward capital punishment. Among White respondents, 65.1% (1,300 of 1,997) favor the death penalty, compared to 55.2% (138 of 250) of respondents identifying as Other and 42.6% (191 of 448) of Black respondents.
 
 ## Now with More data
 
 
 
 ## Inferential Results
-
-<!--State hypothesis clearly.  Make sure your discussion of the inferential test covers all the aspects that the test output produces, such as test statistic, p-value etc.  Make a decision about the null hypothesis, explain the assumptions on which the selected test/procedure was based, and why the chosen procedure satisfys the assumptions and is appropriate to answer the research question!-->
-
-`
-
+Null Hypothesis ($H_0$): Attitude toward capital punishment (`cappun`) is independent of race (`race`)
+Alternative Hypothesis ($H_A$): Attitude toward capital punishment (`cappun`) is not independent of race (`race`); support differs across racial groups.
+```{r}
+tab <- table(gss_clean$race, gss_clean$cappun)
+chisq.test(tab)
+fisherXY(gss_clean$race, gss_clean$cappun)
+```
+Pearson's Chi-Square Test of Independence yields a test statistic of $\chi^2 = 80.4$ with $2$ degrees of freedom and a $p$-value $< 2.2 \times 10^{-16}$. Because this $p$-value is far below the $\alpha = 0.05$ significance level, we reject the null hypothesis ($H_0$) and conclude that attitude toward capital punishment is not independent of race.
+Assumptions & Pairwise Comparisons (`fisherXY`):
+This procedure is appropriate because both variables are categorical (`Cat ~ Cat`), observations come from a nationally representative random sample, and all expected cell counts exceed $5$ (the smallest observed cell count is $112$). Follow-up $2 \times 2$ Fisher's Exact Tests from `fisherXY` show that all three racial groups differ significantly from one another at $\alpha = 0.05$: White respondents differ significantly from Black respondents ($p < 2.2 \times 10^{-16}$) and from Other respondents ($p \approx 0.0024$), and Black respondents also differ significantly from Other respondents ($p = 0.0016$, odds ratio $= 0.60$).
 
 ## More data version
 
 
 # Discussion and Conclusion
+The results of this analysis provide strong statistical evidence that attitude toward capital punishment (`cappun`) is not independent of race (`race`) among U.S. adults ($\chi^2 = 80.4$, $df = 2$, $p < 2.2 \times 10^{-16}$). White respondents expressed the highest support for the death penalty at 65.1%, followed by respondents identifying as Other at 55.2%, and Black respondents at 42.6%. Pairwise comparisons using `fisherXY` confirm that all three groups differ significantly from one another in their views on capital punishment.
 
-<!--Discussion and conclusion here.  If you found a relationship be sure to consider whether the relationship occurs because one of the variavbles causes the other, or whether they perhasps are related for some other reason.  Watch the chapter 6 videos from the GeorgeTown videos collection.!-->
+Because the General Social Survey is an observational survey rather than a randomized experiment, this statistical association does not imply that race directly causes a person's stance on the death penalty. Instead, racial identity is likely connected to broader confounding factors—such as differing historical and personal experiences with the criminal justice system, socioeconomic status, political ideology, religious beliefs, and geographic region—that shape public attitudes toward capital punishment. Future analyses could explore these multivariate relationships by controlling for political affiliation or region alongside race.
